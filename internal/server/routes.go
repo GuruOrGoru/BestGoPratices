@@ -25,6 +25,7 @@ func (s *Server) RegisterRoutes() http.Handler {
 	r.Get("/", s.HelloWorldHandler)
 
 	r.Get("/health", s.healthHandler)
+	r.Post("/example", s.ExamplePostHandler)
 
 	return r
 }
@@ -43,5 +44,28 @@ func (s *Server) HelloWorldHandler(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) healthHandler(w http.ResponseWriter, r *http.Request) {
 	jsonResp, _ := json.Marshal(s.db.Health())
+	_, _ = w.Write(jsonResp)
+}
+
+func (s *Server) ExamplePostHandler(w http.ResponseWriter, r *http.Request) {
+	type RequestBody struct {
+		Name string `json:"name"`
+		Age  int    `json:"age"`
+	}
+
+	var req RequestBody
+	err := json.NewDecoder(r.Body).Decode(&req)
+	if err != nil {
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	resp := make(map[string]string)
+	resp["message"] = "Received name: " + req.Name + ", age: " + string(rune(req.Age))
+	jsonResp, err := json.Marshal(resp)
+	if err != nil {
+		http.Error(w, "Error processing request", http.StatusInternalServerError)
+		return
+	}
 	_, _ = w.Write(jsonResp)
 }
